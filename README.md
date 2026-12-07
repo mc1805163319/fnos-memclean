@@ -4,6 +4,7 @@
 适配 ARM64（如 RK3566 等瑞芯微 RK3xxx 设备）与 x86，包内无原生二进制。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mc1805163319/fnos-memclean/actions/workflows/ci.yml/badge.svg)](https://github.com/mc1805163319/fnos-memclean/actions/workflows/ci.yml)
 ![AI generated](https://img.shields.io/badge/code-AI%20generated-orange)
 ![platform](https://img.shields.io/badge/platform-ARM64%20%7C%20x86-lightgrey)
 
