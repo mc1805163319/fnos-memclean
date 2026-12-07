@@ -1,5 +1,5 @@
 appname               = memclean
-version               = 1.1.0
+version               = 1.1.1
 display_name          = 内存定时清理
 desc                  = 按设定间隔自动释放 Linux 页缓存与目录缓存，缓解小内存设备的内存压力；并支持在指定时间段内定时重启 NAS。内置中文 Web 面板，适配 ARM / x86 平台。
 source                = thirdparty
@@ -14,4 +14,4 @@ desktop_applaunchname = memclean.main
 ctl_stop              = true
 checkport             = false
 disable_authorization_path = true
-changelog             = 1.1.0：新增定时重启（开关 + 重启时间段，时间段内随机时刻执行）；1.0.0：定时清理 / 阈值触发 / 手动清理。
+changelog             = 1.1.1：修复定时重启开关点不动的问题；1.1.0：新增定时重启（开关 + 重启时间段）；1.0.0：首个版本。
