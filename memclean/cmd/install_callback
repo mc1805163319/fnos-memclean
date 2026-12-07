@@ -1,0 +1,65 @@
+#!/bin/bash
+#
+# 安装完成、应用文件落盘后执行：
+#   1. 创建 etc / var 目录
+#   2. 按安装向导的取值生成默认配置（已存在则保留，保证重装/升级不丢配置）
+
+set -u
+
+APPNAME="${TRIM_APPNAME:-memclean}"
+ETC_DIR="${TRIM_PKGETC:-/var/apps/${APPNAME}/etc}"
+VAR_DIR="${TRIM_PKGVAR:-/var/apps/${APPNAME}/var}"
+CONF="${ETC_DIR}/config.json"
+
+mkdir -p "${ETC_DIR}" "${VAR_DIR}" 2>/dev/null || {
+    printf '无法创建应用数据目录，请检查存储空间。\n' >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+    exit 1
+}
+
+to_int() {
+    local value="$1" fallback="$2" min="$3" max="$4"
+    case "${value}" in
+        '' | *[!0-9]*) value="${fallback}" ;;
+    esac
+    [ "${value}" -lt "${min}" ] && value="${min}"
+    [ "${value}" -gt "${max}" ] && value="${max}"
+    printf '%s' "${value}"
+}
+
+interval="$(to_int "${wizard_interval:-}" 60 5 10080)"
+threshold="$(to_int "${wizard_threshold:-}" 80 30 99)"
+
+case "${wizard_mode:-}" in
+    always) mode="always" ;;
+    *) mode="auto" ;;
+esac
+
+case "${wizard_enabled:-}" in
+    false | 0 | no) enabled="false" ;;
+    *) enabled="true" ;;
+esac
+
+if [ -s "${CONF}" ]; then
+    printf '%s\n' "已存在的配置保持不变：${CONF}"
+    exit 0
+fi
+
+cat >"${CONF}" <<JSON
+{
+  "enabled": ${enabled},
+  "intervalMinutes": ${interval},
+  "mode": "${mode}",
+  "threshold": ${threshold},
+  "level": 3,
+  "compact": false,
+  "cleanSwap": false,
+  "runOnStart": false,
+  "rebootEnabled": false,
+  "rebootStart": "03:00",
+  "rebootEnd": "05:00"
+}
+JSON
+
+chmod 644 "${CONF}" 2>/dev/null
+printf '%s\n' "已生成默认配置：${CONF}"
+exit 0

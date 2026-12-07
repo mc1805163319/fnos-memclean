@@ -1,0 +1,12 @@
+#!/bin/bash
+#
+# 升级前执行：停止正在运行的服务，避免新旧进程同时存在。
+
+APPNAME="${TRIM_APPNAME:-memclean}"
+APP_ROOT="$(dirname "${TRIM_APPDEST:-/var/apps/${APPNAME}/target}")"
+
+if [ -x "${APP_ROOT}/cmd/main" ]; then
+    "${APP_ROOT}/cmd/main" stop >/dev/null 2>&1
+fi
+
+exit 0

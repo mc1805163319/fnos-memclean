@@ -1,0 +1,75 @@
+[
+  {
+    "stepTitle": "清理计划",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "内存定时清理会在后台按设定间隔释放系统中的页缓存与目录缓存。这里的取值安装完成后仍可在应用面板中随时修改。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_interval",
+        "label": "清理间隔（分钟）",
+        "initValue": "60",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入清理间隔"
+          },
+          {
+            "pattern": "^[0-9]{1,5}$",
+            "message": "请填写 5 到 10080 之间的整数"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_threshold",
+        "label": "内存占用达到多少百分比时清理",
+        "initValue": "80",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入阈值"
+          },
+          {
+            "pattern": "^(?:[3-9][0-9])$",
+            "message": "请填写 30 到 99 之间的整数"
+          }
+        ]
+      },
+      {
+        "type": "radio",
+        "field": "wizard_mode",
+        "label": "触发方式",
+        "initValue": "auto",
+        "options": [
+          {
+            "label": "占用达到阈值时才清理（推荐）",
+            "value": "auto"
+          },
+          {
+            "label": "每次到点都清理",
+            "value": "always"
+          }
+        ]
+      },
+      {
+        "type": "radio",
+        "field": "wizard_enabled",
+        "label": "是否开启自动清理",
+        "initValue": "true",
+        "options": [
+          {
+            "label": "开启，安装后立即生效",
+            "value": "true"
+          },
+          {
+            "label": "先不开启，稍后手动启动",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  }
+]

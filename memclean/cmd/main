@@ -1,0 +1,164 @@
+#!/bin/bash
+#
+# 内存定时清理 - 运行控制脚本
+#   start  : 启动后台服务（定时清理 + 本地 Web 面板）
+#   stop   : 停止后台服务
+#   status : 运行中返回 0，未运行返回 3
+#
+# 说明：写入 /proc/sys/vm/drop_caches 需要 root 权限，
+#       因此 config/privilege 使用 run-as=root；服务只监听
+#       ${TRIM_APPDEST}/app.sock（Unix Socket），不监听网络端口。
+
+APPNAME="memclean"
+APP_DIR="${TRIM_APPDEST:-/var/apps/${APPNAME}/target}"
+ETC_DIR="${TRIM_PKGETC:-/var/apps/${APPNAME}/etc}"
+VAR_DIR="${TRIM_PKGVAR:-/var/apps/${APPNAME}/var}"
+LOG_FILE="${VAR_DIR}/service.log"
+PID_FILE="${VAR_DIR}/service.pid"
+CONF_FILE="${ETC_DIR}/config.json"
+DEFAULT_CONF="${APP_DIR}/config.default.json"
+SOCKET_PATH="${APP_DIR}/app.sock"
+WWW_DIR="${APP_DIR}/www"
+GATEWAY_PREFIX="/app/${APPNAME}"
+PY_RUNTIME_DIR="/var/apps/python312/target/bin"
+
+log_msg() {
+    printf '%s - %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >>"${LOG_FILE}" 2>/dev/null
+}
+
+fail() {
+    printf '%s\n' "$1" >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+    log_msg "ERROR: $1"
+    exit 1
+}
+
+check_process() {
+    [ -n "$1" ] && kill -0 "$1" 2>/dev/null
+}
+
+read_pid() {
+    [ -r "${PID_FILE}" ] || return 1
+    local pid
+    pid="$(head -n 1 "${PID_FILE}" 2>/dev/null | tr -d '[:space:]')"
+    [ -n "${pid}" ] || return 1
+    printf '%s' "${pid}"
+}
+
+status_app() {
+    local pid
+    if pid="$(read_pid)"; then
+        if check_process "${pid}"; then
+            return 0
+        fi
+    fi
+    rm -f "${PID_FILE}"
+    return 1
+}
+
+find_python() {
+    local candidate
+    for candidate in "${PY_RUNTIME_DIR}/python3" python3 python3.12 python3.11 python3.10 python3.9 python; do
+        if command -v "${candidate}" >/dev/null 2>&1; then
+            command -v "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+prepare_dirs() {
+    mkdir -p "${ETC_DIR}" "${VAR_DIR}" 2>/dev/null || return 1
+    if [ ! -s "${CONF_FILE}" ] && [ -s "${DEFAULT_CONF}" ]; then
+        cp -f "${DEFAULT_CONF}" "${CONF_FILE}" 2>/dev/null
+    fi
+    return 0
+}
+
+start_app() {
+    if status_app; then
+        log_msg "Service already running, skip start."
+        return 0
+    fi
+
+    prepare_dirs || fail "无法创建应用数据目录，请检查存储空间状态。"
+
+    local py
+    if ! py="$(find_python)"; then
+        fail "未找到可用的 Python3 运行环境，请在应用中心安装“Python 3.12”运行时后重试。"
+    fi
+
+    rm -f "${SOCKET_PATH}" 2>/dev/null
+
+    log_msg "Starting ${APPNAME} ${TRIM_APPVER:-?} with ${py} ..."
+
+    MC_CONF="${CONF_FILE}" \
+    MC_VAR="${VAR_DIR}" \
+    MC_SOCKET="${SOCKET_PATH}" \
+    MC_PREFIX="${GATEWAY_PREFIX}" \
+    MC_VERSION="${TRIM_APPVER:-1.0.0}" \
+    MC_WWW="${WWW_DIR}" \
+    "${py}" -u "${APP_DIR}/server.py" >>"${LOG_FILE}" 2>&1 &
+
+    local pid=$!
+    printf '%s\n' "${pid}" >"${PID_FILE}"
+
+    local i=0
+    while [ "${i}" -lt 20 ]; do
+        if ! check_process "${pid}"; then
+            break
+        fi
+        if [ -S "${SOCKET_PATH}" ]; then
+            log_msg "Service started, pid=${pid}, socket=${SOCKET_PATH}"
+            return 0
+        fi
+        sleep 1
+        i=$((i + 1))
+    done
+
+    check_process "${pid}" && kill -KILL "${pid}" 2>/dev/null
+    rm -f "${PID_FILE}" "${SOCKET_PATH}" 2>/dev/null
+    fail "服务启动失败，请查看日志：${LOG_FILE}"
+}
+
+stop_app() {
+    log_msg "Stopping ${APPNAME} ..."
+
+    local pid
+    if pid="$(read_pid)" && check_process "${pid}"; then
+        kill -TERM "${pid}" 2>/dev/null
+
+        local i=0
+        while check_process "${pid}" && [ "${i}" -lt 10 ]; do
+            sleep 1
+            i=$((i + 1))
+        done
+
+        if check_process "${pid}"; then
+            log_msg "Process ${pid} did not exit in time, sending KILL."
+            kill -KILL "${pid}" 2>/dev/null
+        fi
+    fi
+
+    rm -f "${PID_FILE}" "${SOCKET_PATH}" 2>/dev/null
+    log_msg "Service stopped."
+    return 0
+}
+
+case "$1" in
+    start)
+        start_app
+        ;;
+    stop)
+        stop_app
+        ;;
+    status)
+        if status_app; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        printf 'Unknown command: %s\n' "$1" >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+        exit 1
+        ;;
+esac

@@ -1,0 +1,16 @@
+#!/bin/bash
+#
+# 安装开始前执行：只做环境检查与提示，不阻断安装
+# （即使提示信息出现，安装也会继续，可在面板日志中看到真实原因）。
+
+if [ "$(id -u)" != "0" ]; then
+    printf '提示：安装脚本当前不是以 root 运行，后续释放系统缓存可能失败，请确认应用以 root 身份运行。\n' \
+        >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+fi
+
+if [ ! -r /proc/meminfo ]; then
+    printf '提示：当前系统没有可读的 /proc/meminfo，内存面板可能无法显示数据。\n' \
+        >"${TRIM_TEMP_LOGFILE}" 2>/dev/null
+fi
+
+exit 0

@@ -1,0 +1,6 @@
+# 统一使用 LF：cmd/ 下的 bash 脚本一旦变成 CRLF，在设备上会直接报错
+* text=auto eol=lf
+
+*.png binary
+*.PNG binary
+*.fpk binary

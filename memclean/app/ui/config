@@ -1,0 +1,25 @@
+{
+  ".url": {
+    "memclean.main": {
+      "title": "内存定时清理",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/memclean",
+      "gatewaySocket": "app.sock",
+      "url": "/app/memclean",
+      "allUsers": true,
+      "feature": {
+        "app": {
+          "navigationStyle": "default",
+          "navigationBarTextStyle": "auto",
+          "navigationBarBackgroundColor": "auto",
+          "statusBarStyle": "default",
+          "backgroundColor": "auto",
+          "pageOrientation": "auto",
+          "desktopMode": "auto"
+        }
+      }
+    }
+  }
+}

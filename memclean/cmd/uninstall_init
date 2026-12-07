@@ -1,0 +1,12 @@
+#!/bin/bash
+#
+# 卸载前执行：先停止服务，再让系统移除应用文件。
+
+APPNAME="${TRIM_APPNAME:-memclean}"
+APP_ROOT="$(dirname "${TRIM_APPDEST:-/var/apps/${APPNAME}/target}")"
+
+if [ -x "${APP_ROOT}/cmd/main" ]; then
+    "${APP_ROOT}/cmd/main" stop >/dev/null 2>&1
+fi
+
+exit 0

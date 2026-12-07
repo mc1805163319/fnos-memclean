@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>内存定时清理</title>
+<link rel="icon" href="{{PREFIX}}/icon.png">
+<link rel="stylesheet" href="{{PREFIX}}/style.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="{{PREFIX}}/icon.png" alt="">
+      <div class="brand-text">
+        <h1>内存定时清理</h1>
+        <p class="sub">缓存清理 <span class="dot-sep">·</span> 定时重启 <span class="dot-sep">·</span> <span id="version">v1.1.0</span></p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill" id="runState"><i class="dot"></i><span>连接中</span></span>
+      <span class="muted small" id="updatedAt">—</span>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <main class="grid">
+
+    <section class="card span-7">
+      <div class="card-head">
+        <h2>内存概览</h2>
+        <span class="muted small" id="memTotal">总内存 —</span>
+      </div>
+      <div class="mem-body">
+        <div class="donut-wrap">
+          <svg class="donut" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring track" cx="60" cy="60" r="52"></circle>
+            <circle class="ring arc-cache" id="arcCache" cx="60" cy="60" r="52"></circle>
+            <circle class="ring arc-app" id="arcApp" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="donut-center">
+            <strong id="usedPct">—</strong>
+            <span>已用</span>
+          </div>
+        </div>
+        <ul class="legend">
+          <li><i class="sw app"></i><span>应用占用</span><b id="appUsed">—</b></li>
+          <li><i class="sw cache"></i><span>系统缓存</span><b id="cacheUsed">—</b></li>
+          <li><i class="sw free"></i><span>空闲</span><b id="freeMem">—</b></li>
+          <li id="swapRow" hidden><i class="sw swap"></i><span>交换分区</span><b id="swapUsed">—</b></li>
+        </ul>
+      </div>
+      <p class="note">“已用”包含系统可回收的缓存，因此清理后这个数字会明显下降；应用实际占用只统计无法回收的部分。</p>
+    </section>
+
+    <section class="card span-5">
+      <div class="card-head">
+        <h2>清理计划</h2>
+        <span class="pill soft" id="planState">—</span>
+      </div>
+
+      <div class="plan">
+        <div class="next">
+          <span class="muted small">距下次清理</span>
+          <strong id="countdown">--:--:--</strong>
+          <span class="muted small" id="nextAt">—</span>
+        </div>
+        <div class="divider"></div>
+        <div class="last">
+          <span class="muted small">上次结果</span>
+          <p id="lastText">暂无清理记录</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="btnClean">立即清理</button>
+        <button type="button" class="btn ghost" id="btnLog">运行日志</button>
+      </div>
+    </section>
+
+    <section class="card span-7">
+      <div class="card-head">
+        <h2>清理设置</h2>
+        <span class="muted small" id="saveHint"></span>
+      </div>
+
+      <form id="settings" class="form" autocomplete="off">
+        <label class="row">
+          <span class="label">自动清理<em>按计划在后台自动执行</em></span>
+          <span class="switch"><input type="checkbox" id="cfgEnabled"><i></i></span>
+        </label>
+
+        <div class="row">
+          <span class="label">清理间隔<em>5 ~ 10080 分钟</em></span>
+          <span class="inline">
+            <input type="number" class="input num" id="cfgInterval" min="5" max="10080" step="5" inputmode="numeric">
+            <span class="unit">分钟</span>
+          </span>
+        </div>
+
+        <div class="row">
+          <span class="label">触发阈值<em>占用高于此值才清理</em></span>
+          <span class="inline wide">
+            <input type="range" class="range" id="cfgThreshold" min="30" max="99" step="1">
+            <b id="thresholdText">80%</b>
+          </span>
+        </div>
+
+        <div class="row">
+          <span class="label">触发方式</span>
+          <select class="input" id="cfgMode">
+            <option value="auto">达到阈值时才清理</option>
+            <option value="always">每次到点都清理</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <span class="label">清理级别<em>写入 /proc/sys/vm/drop_caches 的值</em></span>
+          <select class="input" id="cfgLevel">
+            <option value="1">1 · 仅页缓存</option>
+            <option value="2">2 · 目录项 / inode</option>
+            <option value="3">3 · 全部（推荐）</option>
+          </select>
+        </div>
+
+        <details class="advanced">
+          <summary>高级选项</summary>
+          <label class="row">
+            <span class="label">压缩内存<em>整理内存碎片，执行时间稍长</em></span>
+            <span class="switch"><input type="checkbox" id="cfgCompact"><i></i></span>
+          </label>
+          <label class="row">
+            <span class="label">回收交换分区<em class="warn">会 swapoff/swapon，可用内存不足时自动跳过</em></span>
+            <span class="switch"><input type="checkbox" id="cfgSwap"><i></i></span>
+          </label>
+          <label class="row">
+            <span class="label">服务启动后清理一次<em>开机 20 秒后执行</em></span>
+            <span class="switch"><input type="checkbox" id="cfgRunOnStart"><i></i></span>
+          </label>
+        </details>
+
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="btnSave">保存设置</button>
+          <span class="muted small" id="adminHint"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card span-5">
+      <div class="card-head">
+        <h2>定时重启</h2>
+        <span class="pill off" id="rebootState">已关闭</span>
+      </div>
+      <div class="reboot-body">
+        <div class="reboot-item">
+          <div class="reboot-label">
+            <span class="label">启用定时重启</span>
+            <em>到点后自动重启整台 NAS</em>
+          </div>
+          <div class="reboot-control">
+            <span class="switch"><input type="checkbox" id="cfgReboot"><i></i></span>
+            <span class="muted small" id="rebootHint">当前关闭</span>
+          </div>
+        </div>
+        <div class="reboot-item">
+          <div class="reboot-label">
+            <span class="label">重启时间段</span>
+            <em>每天在该时间段内随机取一个时刻</em>
+          </div>
+          <div class="reboot-control time-range">
+            <input type="time" class="input time" id="cfgRebootStart" step="60">
+            <span class="dash">~</span>
+            <input type="time" class="input time" id="cfgRebootEnd" step="60">
+          </div>
+        </div>
+        <div class="reboot-item">
+          <div class="reboot-label">
+            <span class="label">下次重启</span>
+            <em id="rebootLast">暂无重启记录</em>
+          </div>
+          <div class="reboot-control reboot-next">
+            <strong id="rebootNext">—</strong>
+            <span class="muted small" id="rebootCountdown"></span>
+          </div>
+        </div>
+      </div>
+      <div class="reboot-actions">
+        <button type="button" class="btn ghost" id="btnSaveReboot">保存设置</button>
+        <span class="muted small">修改后需要保存才会生效</span>
+      </div>
+    </section>
+
+    <section class="card span-12">
+      <div class="card-head">
+        <h2>最近清理记录</h2>
+        <span class="muted small">最多保留 200 条</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>时间</th><th>触发</th><th>结果</th><th class="num-col">占用</th><th class="num-col">释放</th><th>说明</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr class="empty"><td colspan="6">暂无记录，等待第一次清理</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="scroll-hint">左右滑动可查看完整的占用 / 释放 / 说明 →</p>
+    </section>
+
+    <section class="card span-12 log-card" id="logCard" hidden>
+      <div class="card-head">
+        <h2>运行日志</h2>
+        <div class="head-actions">
+          <button type="button" class="btn tiny" id="btnLogRefresh">刷新</button>
+          <button type="button" class="btn tiny ghost" id="btnLogClose">收起</button>
+        </div>
+      </div>
+      <pre class="log" id="logText">加载中…</pre>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p>清理缓存不会释放正在运行的进程占用的内存；内核在需要时本就会自动回收缓存，过度频繁的清理会降低磁盘读取效率。</p>
+    <p>定时重启会在时间段内随机时刻重启整台 NAS，重启前请确认没有正在运行的重要任务（如备份、观影、下载）。</p>
+    <p class="muted small" id="footMeta">—</p>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="{{PREFIX}}/app.js"></script>
+</body>
+</html>

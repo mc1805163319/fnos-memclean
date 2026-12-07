@@ -1,0 +1,20 @@
+# 构建产物
+*.fpk
+dist/
+
+# 第三方打包工具（按 README 自行下载，避免把 5 MB 二进制塞进仓库）
+tools/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# 本地调试 / 临时文件
+_tmp/
+_ref/
+_publish/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

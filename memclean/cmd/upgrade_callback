@@ -1,0 +1,19 @@
+#!/bin/bash
+#
+# 升级后执行：配置文件缺失时补一份默认配置，已有配置原样保留。
+
+set -u
+
+APPNAME="${TRIM_APPNAME:-memclean}"
+ETC_DIR="${TRIM_PKGETC:-/var/apps/${APPNAME}/etc}"
+VAR_DIR="${TRIM_PKGVAR:-/var/apps/${APPNAME}/var}"
+CONF="${ETC_DIR}/config.json"
+DEFAULT_CONF="${TRIM_APPDEST:-/var/apps/${APPNAME}/target}/config.default.json"
+
+mkdir -p "${ETC_DIR}" "${VAR_DIR}" 2>/dev/null
+
+if [ ! -s "${CONF}" ] && [ -s "${DEFAULT_CONF}" ]; then
+    cp -f "${DEFAULT_CONF}" "${CONF}" 2>/dev/null
+fi
+
+exit 0

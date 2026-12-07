@@ -1,0 +1,11 @@
+#!/bin/bash
+#
+# 卸载清理后执行：移除残留的 Socket 文件与 PID 文件。
+
+APPNAME="${TRIM_APPNAME:-memclean}"
+VAR_DIR="${TRIM_PKGVAR:-/var/apps/${APPNAME}/var}"
+APP_DIR="${TRIM_APPDEST:-/var/apps/${APPNAME}/target}"
+
+rm -f "${APP_DIR}/app.sock" "${VAR_DIR}/service.pid" 2>/dev/null
+
+exit 0

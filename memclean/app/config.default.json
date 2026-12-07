@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "intervalMinutes": 60,
+  "mode": "auto",
+  "threshold": 80,
+  "level": 3,
+  "compact": false,
+  "cleanSwap": false,
+  "runOnStart": false,
+  "rebootEnabled": false,
+  "rebootStart": "03:00",
+  "rebootEnd": "05:00"
+}
